@@ -1,4 +1,4 @@
-/* 學習紀錄頁：數字摘要、速度與正確率趨勢、每日練習、完成度、弱鍵、最近紀錄 */
+/* 學習紀錄頁：數字摘要、速度與正確率趨勢、每日練習、題庫進度、弱鍵、最近紀錄 */
 (function () {
 "use strict";
 var A = window.APP, $ = A.$, h = A.h;
@@ -37,7 +37,9 @@ function lineChart(el, pts, opt) {
   var W = 520, H = 190, L = 34, R = 46, T = 12, B = 24, n = pts.length;
   var vals = pts.map(function (p) { return p.v; });
   var lo = opt.zero ? 0 : Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
-  var ticks = niceTicks(lo, opt.max != null ? Math.min(hi, opt.max) : hi, 4);
+  /* 有上限的數列（正確率最高 100）：全部都頂到上限時往下留一格，刻度才不會超過上限 */
+  if (opt.max != null) { hi = Math.min(hi, opt.max); if (lo >= hi) lo = hi - 1; }
+  var ticks = niceTicks(lo, hi, 4);
   lo = ticks[0]; hi = ticks[ticks.length - 1];
   function X(i) { return L + i / (n - 1) * (W - L - R); }
   function Y(v) { return T + (1 - (v - lo) / (hi - lo)) * (H - T - B); }
@@ -118,14 +120,13 @@ A.renderProgress = function () {
   /* 數字摘要 */
   var totalMs = 0, dayCount = 0, best = 0, bestName = "";
   Object.keys(st.days).forEach(function (k) { totalMs += st.days[k].ms || 0; if (st.days[k].ms > 0) dayCount++; });
-  var all = [], done = 0;
-  A.lib.cats.forEach(function (c) { if (c.id !== "custom") c.units.forEach(function (u) { all.push(u); if (st.units[u.id]) done++; }); });
-  Object.keys(st.units).forEach(function (id) { if ((st.units[id].bestWpm || 0) > best) { best = st.units[id].bestWpm; bestName = A.lib.byId[id] ? A.lib.byId[id].title : ""; } });
+  var cv = A.coverage();
+  Object.keys(st.units).forEach(function (id) { if ((st.units[id].bestWpm || 0) > best) { best = st.units[id].bestWpm; bestName = A.unitName(id); } });
   var recent = st.hist.slice(-10), acc = recent.length ? recent.reduce(function (a, x) { return a + x.acc; }, 0) / recent.length : 0;
   var mins = Math.round(totalMs / 60000), kp = $("pg-kpis"); kp.textContent = "";
   function kpi(l, v, unit, d) { kp.appendChild(h("div", { class: "kpi" }, [h("span", { class: "l", text: l }), h("span", { class: "v" }, [String(v), h("small", { text: unit })]), h("span", { class: "d", text: d })])); }
   kpi("累計練習", mins >= 60 ? Math.floor(mins / 60) + " 小時 " + (mins % 60) : mins, "分鐘", dayCount ? "共 " + dayCount + " 天有練習" : "從第一課開始吧");
-  kpi("完成課數", done, "/ " + all.length, done < all.length ? "還有 " + (all.length - done) + " 課沒練過" : "全部練過一輪了");
+  kpi("題庫進度", cv.seen, "/ " + cv.total + " 題", cv.seen < cv.total ? "還有 " + (cv.total - cv.seen) + " 題沒練過" : "全部練過一輪了");
   kpi("最佳速度", Math.round(best), "WPM", bestName ? "在「" + bestName + "」" : "完成一課後就會有紀錄");
   kpi("近期正確率", recent.length ? Math.round(acc * 100) : "–", recent.length ? "%" : "", recent.length ? "最近 " + recent.length + " 次的平均" : "還沒有紀錄");
   kpi("連續練習", TC.streak(st.days, today), "天", st.days[today] && st.days[today].ms ? "今天已經練了 " + Math.max(1, Math.round(st.days[today].ms / 60000)) + " 分鐘" : "今天還沒練習");
@@ -147,8 +148,8 @@ A.renderProgress = function () {
   var ml = $("pg-cats"); ml.textContent = "";
   A.lib.cats.forEach(function (c) {
     if (c.id === "custom" || !c.units.length) return;
-    var n = c.units.filter(function (u) { return st.units[u.id]; }).length, bar = h("i"); bar.style.width = (n / c.units.length * 100) + "%";
-    ml.appendChild(h("div", { class: "m" }, [h("span", { text: c.name }), h("span", { class: "track" }, [bar]), h("span", { class: "f", text: n + " / " + c.units.length })]));
+    var x = A.coverage(c.id), bar = h("i"); bar.style.width = (x.total ? x.seen / x.total * 100 : 0) + "%";
+    ml.appendChild(h("div", { class: "m" }, [h("span", { text: c.name }), h("span", { class: "track" }, [bar]), h("span", { class: "f", text: x.seen + " / " + x.total })]));
   });
   /* 弱鍵 */
   var map = A.buildKb($("pg-kb"));

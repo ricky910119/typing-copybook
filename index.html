@@ -90,7 +90,7 @@
           <section class="card"><h2>打字速度</h2><p class="card-sub">最近 30 次完成的課程，單位 WPM（每分鐘字數）</p><div class="chart" id="pg-speed"></div></section>
           <section class="card"><h2>正確率</h2><p class="card-sub">最近 30 次完成的課程，單位 %</p><div class="chart" id="pg-acc"></div></section>
           <section class="card"><h2>每日練習時間</h2><p class="card-sub">最近 14 天，單位分鐘</p><div class="chart" id="pg-days"></div></section>
-          <section class="card"><h2>各類課程完成度</h2><p class="card-sub">完成過至少一次的課數</p><div class="meterlist" id="pg-cats"></div></section>
+          <section class="card"><h2>各類題庫進度</h2><p class="card-sub">練過的題數；照課程練和隨機抽題都算</p><div class="meterlist" id="pg-cats"></div></section>
           <section class="card wide"><h2>容易打錯的鍵</h2><p class="card-sub">顏色越深，打錯的比例越高。至少按過 8 次的鍵才列入。</p>
             <div class="weak"><div><div class="kb heat" id="pg-kb"></div><div class="heat-legend" id="pg-legend"></div></div><div class="weak-side"><ol class="weak-list" id="pg-weak"></ol><button class="btn primary" id="btn-weak" type="button">針對弱鍵出一份特訓</button></div></div>
           </section>
@@ -114,6 +114,8 @@
     </fieldset>
     <label class="row"><span>中文翻譯</span>
       <select id="set-zh"><option value="always">一直顯示</option><option value="after">打完這句才顯示</option></select></label>
+    <label class="row"><span>隨機抽題每次的份量</span>
+      <select id="set-rand"><option value="s">少（句型 6 句）</option><option value="m">適中（句型 10 句）</option><option value="l">多（句型 16 句）</option></select></label>
     <div id="set-tts">
       <label class="row"><input type="checkbox" id="set-auto"> <span>每句打完後自動朗讀一次</span></label>
       <label class="row"><input type="checkbox" id="set-slow"> <span>用較慢的速度朗讀</span></label>
@@ -160,10 +162,17 @@
 
 <script src="content-sentences-1.js"></script>
 <script src="content-sentences-2.js"></script>
+<script src="content-sentences-3.js"></script>
+<script src="content-sentences-4.js"></script>
 <script src="content-toeic.js"></script>
+<script src="content-toeic-2.js"></script>
 <script src="content-toefl.js"></script>
+<script src="content-toefl-2.js"></script>
 <script src="content-code.js"></script>
+<script src="content-code-2.js"></script>
 <script src="content-articles.js"></script>
+<script src="content-articles-2.js"></script>
+<script src="content-words.js"></script>
 <script src="core.js"></script>
 <script src="app-ui.js"></script>
 <script src="app-type.js"></script>

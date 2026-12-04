@@ -66,6 +66,8 @@ TC.buildUnits = function (content, custom) {
   function add(cat, u) {
     u.cat = cat; u.no = byCat[cat].units.length + 1;
     u.chars = u.steps.reduce(function (a, s) { return a + s.text.length; }, 0);
+    /* 題庫裡的每一題都有代號（key），用來記錄練過幾次；src 是隨機抽題時顯示的出處 */
+    if (cat !== "custom") u.steps.forEach(function (s) { s.key = TC.hash(s.text); s.src = byCat[cat].name + "　第 " + u.no + " 課　" + u.title; });
     byCat[cat].units.push(u); byId[u.id] = u;
   }
   (content.warmup || []).forEach(function (w) {
@@ -112,6 +114,120 @@ TC.buildUnits = function (content, custom) {
     if (steps.length) add("custom", { id: c.id, title: c.title, sub: c.kind === "ai" ? "Claude 出題" : (c.kind === "code" ? "程式碼" : "自訂文字"), custom: true, steps: steps });
   });
   return { cats: cats, byId: byId };
+};
+
+/* ---------- 隨機抽題 ---------- */
+TC.hash = function (s) {
+  var x = 2166136261;
+  for (var i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); }
+  return (x >>> 0).toString(36);
+};
+TC.RANDOM = [
+  { id: "mix", name: "綜合", short: "綜合", tip: "句型、單字、文章、程式碼各抽幾題" },
+  { id: "sentences", name: "生活句型", short: "句型", tip: "從所有句型裡抽幾句" },
+  { id: "toeic", name: "多益單字", short: "多益", tip: "從多益單字裡抽幾組詞態變化和例句" },
+  { id: "toefl", name: "托福單字", short: "托福", tip: "從托福單字裡抽幾組詞態變化和例句" },
+  { id: "code", name: "程式碼", short: "程式碼", tip: "從各種語言裡抽幾段程式碼" },
+  { id: "articles", name: "文章", short: "文章", tip: "抽一篇還沒練過的文章" },
+  { id: "warmup", name: "指法暖身", short: "暖身", tip: "隨機組合的常用字和數字，每次都不同" }
+];
+/* 每次抽幾題：sentences 句數、fam 單字組數、code 段數、lines 暖身行數、mix = [句型, 多益, 托福, 文章段落, 程式碼] */
+TC.RAND_SIZE = {
+  s: { sentences: 6, fam: 4, code: 2, lines: 4, mix: [3, 1, 1, 1, 1] },
+  m: { sentences: 10, fam: 6, code: 3, lines: 6, mix: [4, 2, 2, 1, 1] },
+  l: { sentences: 16, fam: 10, code: 5, lines: 10, mix: [6, 3, 3, 2, 2] }
+};
+/* 練過次數最少的先抽，次數相同的隨機排：像洗過的一副牌，整副發完才會重複 */
+TC.draw = function (items, n, countOf, rnd) {
+  rnd = rnd || Math.random;
+  return items.map(function (it) { return [countOf(it) || 0, rnd(), it]; })
+    .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
+    .slice(0, n).map(function (x) { return x[2]; });
+};
+/* 隨機產生的暖身行：常用字、帶大寫與標點的字、數字與符號，三種輪流 */
+TC.genLines = function (content, n, rnd) {
+  rnd = rnd || Math.random;
+  var words = content.words || [], tpls = content.numberLines || [], out = [], i;
+  var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  function int(a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
+  function pick(a) { return a[int(0, a.length - 1)]; }
+  function p2(v) { return v < 10 ? "0" + v : "" + v; }
+  function some(k) {
+    var bag = words.slice(), got = [];
+    while (got.length < k && bag.length) got.push(bag.splice(int(0, bag.length - 1), 1)[0]);
+    return got;
+  }
+  function fill(t) {
+    return t.replace(/\{(\w+)\}/g, function (m, k) {
+      if (k === "d") return String(int(2, 9));
+      if (k === "n2") return String(int(10, 99));
+      if (k === "n3") return String(int(100, 999));
+      if (k === "n4") return String(int(1000, 9999));
+      if (k === "price") return int(1, 499) + "." + p2(int(0, 99));
+      if (k === "big") return int(1, 98) + "," + int(100, 999);
+      if (k === "pct") return String(int(5, 95));
+      if (k === "date") return int(1, 12) + "/" + int(1, 28) + "/" + int(2024, 2030);
+      if (k === "day") return String(int(1, 28));
+      if (k === "month") return pick(MON);
+      if (k === "year") return String(int(1990, 2030));
+      if (k === "time") return int(1, 12) + ":" + p2(int(0, 11) * 5) + " " + (rnd() < 0.5 ? "AM" : "PM");
+      if (k === "w") return pick(words) || "word";
+      return m;
+    });
+  }
+  for (i = 0; i < n; i++) {
+    var type = i % 3, ws;
+    if (type === 2 && tpls.length) {
+      var a = pick(tpls), b = pick(tpls), guard = 0;
+      while (b === a && tpls.length > 1 && guard++ < 8) b = pick(tpls);
+      out.push(fill(a) + " " + fill(b));
+    } else if (type === 1 && words.length) {
+      ws = some(7);
+      ws[0] = ws[0].charAt(0).toUpperCase() + ws[0].slice(1);
+      if (ws.length > 3) ws[2] += ",";
+      out.push(ws.join(" ") + (rnd() < 0.3 ? "?" : "."));
+    } else if (words.length) {
+      out.push(some(8).join(" "));
+    }
+  }
+  return out;
+};
+/* 組出一份隨機抽題。countOf(key) 回傳這一題練過幾次；沒有題目可抽時回傳 null */
+TC.randomUnit = function (kind, lib, content, countOf, size, rnd) {
+  rnd = rnd || Math.random;
+  var z = TC.RAND_SIZE[size] || TC.RAND_SIZE.m, steps = [], sub = "", info = null;
+  TC.RANDOM.forEach(function (r) { if (r.id === kind) info = r; });
+  if (!info) return null;
+  function pool(catId, stepKind) {
+    var out = [];
+    lib.cats.forEach(function (c) {
+      if (c.id !== catId) return;
+      c.units.forEach(function (u) { u.steps.forEach(function (s, i) { if (s.kind === stepKind) out.push({ s: s, next: u.steps[i + 1] }); }); });
+    });
+    return out;
+  }
+  function take(catId, stepKind, n) {
+    var got = TC.draw(pool(catId, stepKind), n, function (x) { return countOf(x.s.key); }, rnd);
+    got.forEach(function (x) { steps.push(x.s); if (stepKind === "forms" && x.next && x.next.kind === "example") steps.push(x.next); });
+    return got.length;
+  }
+  if (kind === "sentences") sub = take("sentences", "sentence", z.sentences) + " 句";
+  else if (kind === "toeic" || kind === "toefl") sub = take(kind, "forms", z.fam) + " 組單字";
+  else if (kind === "code") sub = take("code", "code", z.code) + " 段";
+  else if (kind === "warmup") {
+    TC.genLines(content || {}, z.lines, rnd).forEach(function (l) {
+      var t = TC.normalize(l);
+      if (t) steps.push({ kind: "drill", text: t, tip: "隨機組合的常用字、大小寫和數字符號，每次都不一樣。眼睛看畫面，不要看鍵盤。" });
+    });
+    sub = steps.length + " 行";
+  } else if (kind === "mix") {
+    take("sentences", "sentence", z.mix[0]); take("toeic", "forms", z.mix[1]); take("toefl", "forms", z.mix[2]);
+    take("articles", "para", z.mix[3]); take("code", "code", z.mix[4]);
+    sub = "句型、單字、文章、程式碼";
+  } else return null;
+  if (!steps.length) return null;
+  return { id: "r-" + kind, cat: "random", rkind: kind, random: true, title: info.name, sub: sub, hist: "隨機：" + info.name, steps: steps,
+    chars: steps.reduce(function (a, s) { return a + s.text.length; }, 0) };
 };
 
 /* 例句中屬於這個詞族的字（startsWith 比對，涵蓋 -s／-ed 等變化） */
@@ -222,9 +338,11 @@ function pad(n) { return n < 10 ? "0" + n : "" + n; }
 TC.dayKey = function (ts) { var d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); };
 TC.emptyState = function () {
   return { v: 1, updated: 0,
-    settings: { kb: true, size: "m", auto: false, slow: false, zh: "always", mode: "copy" },
-    last: { unit: null }, units: {}, keys: {}, days: {}, hist: [], custom: [], gone: {} };
+    settings: { kb: true, size: "m", auto: false, slow: false, zh: "always", mode: "copy", rand: "m" },
+    last: { unit: null }, units: {}, keys: {}, days: {}, hist: [], custom: [], gone: {}, seen: {} };
 };
+/* 這一題又練完一次（seen：題目代號 → 次數） */
+TC.markSeen = function (state, key) { if (key) state.seen[key] = (state.seen[key] || 0) + 1; };
 function addKeys(dst, src) {
   Object.keys(src || {}).forEach(function (k) {
     var d = dst[k] || (dst[k] = [0, 0]);
@@ -287,6 +405,7 @@ TC.mergeState = function (a, b) {
       var x = s.days[k], o = out.days[k] || { ms: 0, chars: 0, runs: 0 };
       out.days[k] = { ms: Math.max(o.ms, x.ms || 0), chars: Math.max(o.chars, x.chars || 0), runs: Math.max(o.runs, x.runs || 0) };
     });
+    Object.keys(s.seen || {}).forEach(function (k) { out.seen[k] = Math.max(out.seen[k] || 0, s.seen[k] || 0); });
     Object.keys(s.gone || {}).forEach(function (k) { out.gone[k] = Math.max(out.gone[k] || 0, s.gone[k]); });
   });
   var seen = {};

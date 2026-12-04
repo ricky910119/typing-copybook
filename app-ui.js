@@ -34,8 +34,39 @@ A.save = function (skipCloud) {
 A.rebuild = function () {
   A.lib = TC.buildUnits(window.CONTENT || {}, (A.state.custom || []).concat(A.extra));
   A.extra.forEach(function (x) { if (A.lib.byId[x.id]) A.lib.byId[x.id].temp = true; });
+  if (A.unit && A.unit.random) A.lib.byId[A.unit.id] = A.unit;   /* 正在練的那份抽題要留著 */
+  A.keyUnit = {};
+  A.lib.cats.forEach(function (c) {
+    if (c.id !== "custom") c.units.forEach(function (u) { u.steps.forEach(function (s) { if (s.key) A.keyUnit[s.key] = u.id; }); });
+  });
 };
-A.catOf = function (id) { return A.lib.cats.filter(function (c) { return c.id === id; })[0]; };
+var RANDOM_CAT = { id: "random", name: "隨機抽題", en: "Random", units: [] };
+A.catOf = function (id) { return id === "random" ? RANDOM_CAT : A.lib.cats.filter(function (c) { return c.id === id; })[0]; };
+/* 這一題練過幾次。整課完成過但沒有逐題紀錄的（舊紀錄），算練過一次 */
+A.seenOf = function (key) {
+  if (!key) return 0;
+  var c = A.state.seen[key] || 0;
+  if (!c && A.keyUnit[key] && A.state.units[A.keyUnit[key]]) c = 1;
+  return c;
+};
+/* 題庫進度：某一類（不給就是全部）練過幾題、共有幾題 */
+A.coverage = function (catId) {
+  var seen = 0, total = 0, done = {};
+  A.lib.cats.forEach(function (c) {
+    if (c.id === "custom" || (catId && c.id !== catId)) return;
+    c.units.forEach(function (u) { u.steps.forEach(function (s) {
+      if (!s.key || done[s.key]) return;
+      done[s.key] = 1; total++; if (A.seenOf(s.key)) seen++;
+    }); });
+  });
+  return { seen: seen, total: total };
+};
+A.unitName = function (id) {
+  if (A.lib.byId[id] && !A.lib.byId[id].random) return A.lib.byId[id].title;
+  var name = "";
+  TC.RANDOM.forEach(function (r) { if ("r-" + r.id === id) name = "隨機抽題：" + r.name; });
+  return name;
+};
 A.unitLabel = function (u) {
   if (u.cat === "sentences" || u.cat === "toeic" || u.cat === "toefl") return "第 " + u.no + " 課";
   return "";
@@ -56,6 +87,16 @@ A.updateHeader = function () {
 /* ---------- 目錄 ---------- */
 A.renderToc = function () {
   var toc = $("toc"); toc.textContent = "";
+  var chips = h("div", { class: "toc-rand-c" });
+  TC.RANDOM.forEach(function (r) {
+    var on = !!A.unit && (A.unit.id === "r-" + r.id || (A.drawFrom === r.id && A.unit.cat === r.id));
+    chips.appendChild(h("button", { class: "chip-btn", type: "button", "aria-pressed": on ? "true" : "false", title: r.tip, text: r.short,
+      onclick: function () { A.userActed = true; A.openRandom(r.id); if (A.focusTrap) A.focusTrap(); } }));
+  });
+  toc.appendChild(h("div", { class: "toc-rand" }, [
+    h("div", { class: "toc-rand-h" }, [h("span", { class: "seal", "aria-hidden": "true", text: "抽" }), h("b", { text: "隨機抽題" }), h("small", { text: "先抽沒練過的" })]),
+    chips]));
+  toc.appendChild(h("p", { class: "toc-label", text: "課程" }));
   A.lib.cats.forEach(function (cat) {
     var open = A.tocOpen[cat.id] != null ? A.tocOpen[cat.id] : (A.unit && A.unit.cat === cat.id);
     var done = cat.units.filter(function (u) { return A.state.units[u.id]; }).length;
@@ -81,17 +122,35 @@ A.renderToc = function () {
 
 /* ---------- 開啟一課 ---------- */
 A.newRun = function () { return { chars: 0, ms: 0, keys: 0, errors: 0, hints: 0, words: [], steps: 0 }; };
-A.openUnit = function (id, idx, keepView) {
+A.openUnit = function (id, idx, keepView, drawFrom) {
+  if (!A.lib.byId[id] && /^r-/.test(String(id))) { A.openRandom(String(id).slice(2), keepView); return; }
   var u = A.lib.byId[id] || A.lib.byId.s01 || A.lib.cats[0].units[0];
   if (A.stopSpeak) A.stopSpeak();
   A.unit = u; A.idx = Math.min(idx || 0, u.steps.length - 1); A.run = A.newRun(); A.finished = false;
-  A.tocOpen[u.cat] = true;
+  A.drawFrom = drawFrom || null;      /* 這一課是不是隨機抽出來的（文章用） */
+  if (!u.random) A.tocOpen[u.cat] = true;
   if (!u.temp) { A.state.last = { unit: u.id }; A.save(true); }
   A.renderToc();
   $("toc").classList.remove("open"); $("btn-toc").setAttribute("aria-expanded", "false");
   if (!keepView && location.hash === "#progress") location.hash = "#practice";
   A.renderStep();
   $("main").scrollTop = 0;
+};
+/* 同一課（或同一份抽題）從頭再來 */
+A.reopen = function () { A.openUnit(A.unit.id, 0, false, A.drawFrom); };
+/* 隨機抽題：文章是抽一篇現成的課來開，其他類別是臨時組一份 */
+A.openRandom = function (kind, keepView) {
+  var u;
+  if (kind === "articles") {
+    var list = (A.catOf("articles") || { units: [] }).units.filter(function (x) { return !A.unit || x.id !== A.unit.id; });
+    u = TC.draw(list, 1, function (x) { var r = A.state.units[x.id]; return r ? r.runs || 0 : 0; })[0];
+    A.openUnit(u ? u.id : "s01", 0, keepView, u ? "articles" : null);
+    return;
+  }
+  u = TC.randomUnit(kind, A.lib, window.CONTENT || {}, A.seenOf, A.state.settings.rand);
+  if (!u) { A.openUnit("s01", 0, keepView); return; }
+  A.lib.byId[u.id] = u;
+  A.openUnit(u.id, 0, keepView);
 };
 A.mode = function (step) {
   var m = A.state.settings.mode;
@@ -110,6 +169,9 @@ A.renderStep = function () {
   if (u.sub) t.appendChild(h("small", { text: u.sub }));
   if (u.custom && !u.temp) t.appendChild(h("button", { class: "chip-btn", type: "button", text: "刪除", style: "margin-left:12px;vertical-align:middle",
     onclick: function () { if (A.removeCustom) A.removeCustom(u); } }));
+  var again = u.random ? u.rkind : (A.drawFrom && A.drawFrom === u.cat ? A.drawFrom : null);
+  if (again) t.appendChild(h("button", { class: "chip-btn", type: "button", text: again === "articles" ? "換一篇" : "換一批", style: "margin-left:12px;vertical-align:middle",
+    title: "重新抽題", onclick: function () { A.userActed = true; A.openRandom(again); if (A.focusTrap) A.focusTrap(); } }));
   $("prog-fill").style.width = (A.idx / u.steps.length * 100) + "%";
   $("prog-txt").textContent = (A.idx + 1) + " / " + u.steps.length;
   Array.prototype.forEach.call($("modes").children, function (b) {
@@ -141,12 +203,13 @@ A.renderZh = function (done) {
 A.renderInfo = function (s, mode) {
   var box = $("info"); box.textContent = ""; A.famRows = null; A.formRanges = null;
   function tag(t) { return h("span", { class: "tag", text: t }); }
+  var rnd = !!A.unit.random;      /* 抽出來的題目不顯示課內的第幾句，改顯示出處 */
   if (s.kind === "sentence") {
-    box.appendChild(h("div", null, [tag("句型 " + (s.pi + 1) + " / " + s.pn), tag("例句 " + (s.si + 1) + " / " + s.sn)]));
+    box.appendChild(h("div", null, rnd ? [tag(s.src)] : [tag("句型 " + (s.pi + 1) + " / " + s.pn), tag("例句 " + (s.si + 1) + " / " + s.sn)]));
     box.appendChild(h("div", null, [h("span", { class: "pat-f", text: s.pat.p }), h("span", { class: "pat-zh", text: s.pat.zh })]));
     box.appendChild(h("p", { class: "note", text: s.pat.note }));
   } else if (s.kind === "forms" || s.kind === "example") {
-    box.appendChild(h("div", null, [tag("單字 " + (s.wi + 1) + " / " + s.wn), tag(s.kind === "forms" ? "詞態變化" : "例句")]));
+    box.appendChild(h("div", null, [tag(rnd ? s.src : "單字 " + (s.wi + 1) + " / " + s.wn), tag(s.kind === "forms" ? "詞態變化" : "例句")]));
     var fam = h("div", { class: "fam" }); A.famRows = [];
     var off = 0; A.formRanges = [];
     s.fam.f.forEach(function (f) {
@@ -300,6 +363,7 @@ A.applySettings = function () {
   var s = A.state.settings;
   document.documentElement.setAttribute("data-size", s.size);
   $("set-kb").checked = !!s.kb; $("set-auto").checked = !!s.auto; $("set-slow").checked = !!s.slow; $("set-zh").value = s.zh;
+  $("set-rand").value = TC.RAND_SIZE[s.rand] ? s.rand : "m";
   var r = $("set-size-" + s.size); if (r) r.checked = true;
   $("set-tts").hidden = !(A.canSpeak && A.canSpeak());
 };
@@ -320,6 +384,7 @@ A.initUi = function () {
   $("dlg-settings").addEventListener("change", function () {
     var s = A.state.settings, size = document.querySelector('input[name="set-size"]:checked');
     s.kb = $("set-kb").checked; s.auto = $("set-auto").checked; s.slow = $("set-slow").checked; s.zh = $("set-zh").value;
+    s.rand = $("set-rand").value;
     if (size) s.size = size.value;
     A.state.updated = Date.now(); A.save(); A.applySettings();
     A.updateKb(); if (!A.awaiting && !A.finished) A.renderZh(false);
@@ -340,7 +405,7 @@ A.initUi = function () {
     var b = ev.target.closest("button"); if (!b || b.disabled) return;
     A.state.settings.mode = b.getAttribute("data-mode"); A.state.updated = Date.now(); A.save();
     A.userActed = true; if (A.stopSpeak) A.stopSpeak();
-    if (A.finished) A.openUnit(A.unit.id, 0); else A.renderStep();
+    if (A.finished) A.reopen(); else A.renderStep();
     if (A.focusTrap) A.focusTrap();
   });
   window.addEventListener("hashchange", A.route);

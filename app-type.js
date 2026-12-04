@@ -56,7 +56,7 @@ A.stepDone = function () {
   var e = A.eng, s = e.stats(), r = A.run, last = A.idx === A.unit.steps.length - 1;
   r.chars += s.chars; r.ms += s.ms; r.keys += s.keys; r.errors += s.errors; r.hints += s.hints; r.steps++;
   e.errorWords().forEach(function (w) { if (r.words.indexOf(w) < 0) r.words.push(w); });
-  TC.recordStep(A.state, s, Date.now()); A.save(true);
+  TC.recordStep(A.state, s, Date.now()); TC.markSeen(A.state, A.step.key); A.save(true);
   A.awaiting = true; A.errPos = -1;
   $("staff").classList.remove("mask");
   A.renderZh(true); A.famUpdate();
@@ -83,7 +83,7 @@ A.skip = function (d) {
 };
 A.redo = function () {
   if (A.stopSpeak) A.stopSpeak();
-  if (A.finished) A.openUnit(A.unit.id, 0); else A.renderStep();
+  if (A.finished) A.reopen(); else A.renderStep();
   A.focusTrap();
 };
 
@@ -101,21 +101,27 @@ A.openTemp = function (id, title, lines) {
 };
 A.finishUnit = function () {
   var r = A.run, u = A.unit;
-  if (!r.steps) { A.openUnit(u.id, 0); return; }
+  if (!r.steps) { A.reopen(); return; }
   A.finished = true; A.awaiting = false;
   var calc = TC.calc(r.chars, r.ms, r.keys, r.errors), res = null;
   var enough = r.chars >= u.chars * 0.6;
-  if (!u.temp && enough) { res = TC.recordRun(A.state, u.id, u.title, r, Date.now()); A.save(); }
-  var g = TC.grade(calc.acc), box = $("result"), next = A.nextUnit();
+  if (!u.temp && enough) { res = TC.recordRun(A.state, u.id, u.hist || u.title, r, Date.now()); A.save(); }
+  /* again：這一課是抽出來的，成績單的主要按鈕改成再抽一次 */
+  var again = u.random ? u.rkind : (A.drawFrom && A.drawFrom === u.cat ? A.drawFrom : null);
+  var g = TC.grade(calc.acc), box = $("result"), next = again ? null : A.nextUnit(), what = u.random ? "這一類抽題" : "這一課";
   $("staff-wrap").hidden = true; $("info").hidden = true; $("zhrow").hidden = true; $("under").hidden = true;
   A.setMsg("", ""); A.updateKb();
   box.textContent = ""; box.hidden = false;
   box.appendChild(h("div", { class: "stamp", text: g.mark, "aria-label": "評語 " + g.mark }));
-  box.appendChild(h("h2", { text: u.title + "　完成" }));
+  box.appendChild(h("h2", { text: (u.random ? "隨機抽題：" : "") + u.title + "　完成" }));
   var note = g.note + "。";
-  if (res && res.isBest) note += "刷新了這一課的最佳速度（原本 " + Math.round(res.prevBest) + " WPM）。";
-  else if (res && res.prevBest) note += "這一課的最佳速度是 " + Math.round(Math.max(res.prevBest, res.wpm)) + " WPM。";
+  if (res && res.isBest) note += "刷新了" + what + "的最佳速度（原本 " + Math.round(res.prevBest) + " WPM）。";
+  else if (res && res.prevBest) note += what + "的最佳速度是 " + Math.round(Math.max(res.prevBest, res.wpm)) + " WPM。";
   if (u.temp) note += "臨時特訓不列入學習紀錄。"; else if (!enough) note += "這次跳過了不少句子，所以不列入學習紀錄。";
+  if (u.random && u.rkind !== "warmup") {
+    var cv = A.coverage(u.rkind === "mix" ? null : u.rkind);
+    if (cv.total) note += (u.rkind === "mix" ? "整個" : u.title) + "題庫已經練過 " + cv.seen + " / " + cv.total + " 題" + (cv.seen >= cv.total ? "，全部練過一輪了。" : "。");
+  }
   if (r.hints) note += "用了 " + r.hints + " 次提示。";
   box.appendChild(h("p", { class: "rnote", text: note }));
   function m(l, v, unit) { return h("div", null, [h("dt", { text: l }), h("dd", { text: String(v) }), h("span", { text: unit })]); }
@@ -132,8 +138,8 @@ A.finishUnit = function () {
     for (var i = 0; i < ws.length; i += 4) { var part = ws.slice(i, i + 4); lines.push(part.concat(part, part).join(" ")); }
     A.openTemp("x-miss", "打錯的字", lines);
   } }));
-  A.resultNext = function () { A.openUnit(next.id, 0); A.focusTrap(); };
-  acts.appendChild(h("button", { class: "btn primary", type: "button", text: "下一課：" + next.title, onclick: A.resultNext }));
+  A.resultNext = again ? function () { A.openRandom(again); A.focusTrap(); } : function () { A.openUnit(next.id, 0); A.focusTrap(); };
+  acts.appendChild(h("button", { class: "btn primary", type: "button", text: again ? (again === "articles" ? "再抽一篇" : "再抽一批") : "下一課：" + next.title, onclick: A.resultNext }));
   box.appendChild(acts);
   A.renderToc(); A.updateHeader();
   $("main").scrollTop = 0;

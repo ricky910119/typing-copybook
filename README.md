@@ -8,20 +8,21 @@ English typing practice for Traditional Chinese speakers: everyday sentence patt
 
 | 類別 | 份量 |
 |---|---|
-| 鍵位暖身 | 9 課，從基準鍵到數字與標點 |
-| 生活句型 | 10 個主題、40 個句型、160 句，每句附中文翻譯 |
-| 多益單字 | 6 個主題、48 組詞態變化（例如 schedule / scheduled / reschedule），每組附例句 |
-| 托福單字 | 6 個主題、48 組詞態變化，每組附例句 |
-| 程式語言 | 8 課、30 段：符號、Python、JavaScript、TypeScript、SQL、HTML 與 CSS、指令列與 Git、C / Java / Go |
-| 文章 | 10 篇短文，逐段附中文翻譯與重點單字 |
+| 指法暖身 | 9 課，從基準鍵到數字與標點；另有隨機組合的常用字與數字 |
+| 生活句型 | 20 個主題、80 個句型、320 句，每句附中文翻譯 |
+| 多益單字 | 12 個主題、96 組詞態變化（例如 schedule / scheduled / reschedule），每組附例句 |
+| 托福單字 | 12 個主題、96 組詞態變化，每組附例句 |
+| 程式碼 | 14 課、60 段：符號、Python、JavaScript、TypeScript、SQL、HTML 與 CSS、Git 與 Shell、JSON / YAML / Markdown、正規表示式、演算法，以及 C、Java、Go、Rust、C#、PHP、Kotlin、Swift |
+| 文章 | 20 篇短文，逐段附中文翻譯與重點單字 |
 
 ## 功能
 
+- 隨機抽題：每次從整個題庫抽一批，優先抽還沒練過的，全部練過一輪才會重複；可以綜合抽，也可以只抽某一類
 - 三種練習方式：跟打、默寫（看中文打英文）、聽寫
 - 打錯的字要打對才會前進，不必按倒退鍵
 - 即時顯示速度（WPM）與正確率，每課結束依正確率評等
 - 螢幕鍵盤標出下一個鍵和該用的手指
-- 學習紀錄：速度與正確率走勢、每日練習時間、容易打錯的鍵，並可針對弱鍵出一份特訓
+- 學習紀錄：速度與正確率走勢、每日練習時間、題庫練了多少、容易打錯的鍵，並可針對弱鍵出一份特訓
 - 可以貼上自己的文章或程式碼來練習
 
 ## 使用方式
@@ -37,8 +38,8 @@ English typing practice for Traditional Chinese speakers: everyday sentence patt
 | 檔案 | 用途 |
 |---|---|
 | `index.html`、`style.css` | 版面與樣式 |
-| `core.js` | 打字判定、計分、紀錄合併，不碰畫面 |
+| `core.js` | 打字判定、計分、隨機抽題、紀錄合併，不碰畫面 |
 | `app-ui.js`、`app-type.js`、`app-progress.js`、`app-cloud.js` | 畫面、鍵盤輸入、學習紀錄圖表、朗讀與同步 |
-| `content-*.js` | 練習內容，要增減題目改這幾個檔案 |
+| `content-*.js` | 練習內容，要增減題目改這幾個檔案；`content-words.js` 是隨機暖身用的常用字和數字句型 |
 
 練習文字只能用美式鍵盤打得出來的字元（ASCII）。

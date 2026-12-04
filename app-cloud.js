@@ -200,7 +200,9 @@ function start(snap) {
   A.caps.local = !window.claude && "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function";
   A.initUi(); A.initTyping(); A.initProgress(); initCustom();
   A.applySettings(); A.updateHeader();
-  var id = snap && snap.unit && A.lib.byId[snap.unit] ? snap.unit : (A.lib.byId[A.state.last.unit] ? A.state.last.unit : "s01");
+  /* r- 開頭是隨機抽題：不存題目，回來時重新抽一份 */
+  function known(x) { return !!x && (!!A.lib.byId[x] || /^r-/.test(x)); }
+  var id = snap && known(snap.unit) ? snap.unit : (known(A.state.last.unit) ? A.state.last.unit : "s01");
   A.openUnit(id, snap && snap.unit === id ? (snap.idx || 0) : 0, true);
   A.route();
   initCaps();
