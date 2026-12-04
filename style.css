@@ -105,13 +105,14 @@ kbd { font: 12px/1 var(--f-type); border: 1px solid var(--line); border-bottom-w
 .pat-f { font: 600 19px/1.4 var(--f-type); color: var(--blue); }
 .pat-zh { font: 700 17px var(--f-kai); margin-left: 12px; color: var(--ink); }
 .note { font-size: 14px; color: var(--ink-2); max-width: 62ch; }
-.fam { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 3px 14px; align-items: baseline; }
-.fam > div { display: contents; }
-.fam .w { font: 600 18px var(--f-type); padding: 1px 8px; margin-left: -8px; border-radius: 4px; }
-.fam .p { font: 13px var(--f-type); color: var(--ink-2); }
-.fam .z { font: 16px var(--f-kai); }
-.fam .on .w { background: var(--blue-wash); color: var(--blue); }
-.fam .w.hide { color: transparent; background: repeating-linear-gradient(90deg, var(--rule) 0 .5em, transparent .5em .62em) 8px 100% / calc(100% - 16px) 2px no-repeat; }
+/* 詞態表。一定要限定在 .info 底下：練習紙上的重點字也帶著 fam 這個 class，不能被排成格狀 */
+.info .fam { display: grid; grid-template-columns: max-content max-content minmax(0, 1fr); gap: 3px 14px; align-items: baseline; }
+.info .fam > div { display: contents; }
+.info .fam .w { font: 600 18px var(--f-type); padding: 1px 8px; margin-left: -8px; border-radius: 4px; }
+.info .fam .p { font: 13px var(--f-type); color: var(--ink-2); }
+.info .fam .z { font: 16px var(--f-kai); }
+.info .fam .on .w { background: var(--blue-wash); color: var(--blue); }
+.info .fam .w.hide { color: transparent; background: repeating-linear-gradient(90deg, var(--rule) 0 .5em, transparent .5em .62em) 8px 100% / calc(100% - 16px) 2px no-repeat; }
 .art-t { font: 600 20px/1.3 var(--f-ui); }
 .art-t span { font: 400 16px var(--f-kai); color: var(--ink-2); margin-left: 10px; }
 .vocab { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--ink-2); }
