@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英打習字簿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@200..800&family=Atkinson+Hyperlegible+Next:wght@200..800&family=LXGW+WenKai+TC:wght@400;700&family=Playwrite+US+Trad:wght@100..400&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <button class="icon-btn only-narrow" id="btn-toc" type="button" aria-expanded="false" aria-controls="toc">目錄</button>
+    <a class="brand" href="#practice" aria-label="英打習字簿：回到練習">
+      <span class="brand-en" aria-hidden="true">Typing Copybook</span>
+      <span class="brand-zh">英打習字簿</span>
+    </a>
+    <p class="today" id="hd-today"></p>
+    <nav class="views" aria-label="頁面">
+      <a href="#practice" id="nav-practice">練習</a>
+      <a href="#progress" id="nav-progress">學習紀錄</a>
+    </nav>
+    <button class="icon-btn" id="btn-settings" type="button">設定</button>
+  </header>
+
+  <div class="body">
+    <nav class="toc" id="toc" aria-label="課程目錄"></nav>
+
+    <main id="main">
+      <section id="view-practice" aria-label="練習">
+        <div class="crumbs">
+          <div class="crumbs-t">
+            <span class="eyebrow" id="cr-cat"></span>
+            <h1 id="cr-unit"></h1>
+          </div>
+          <div class="modes" id="modes" role="group" aria-label="練習方式">
+            <button type="button" data-mode="copy" title="看著英文照打">跟打</button>
+            <button type="button" data-mode="mask" title="只看中文，憑記憶打出英文">默寫</button>
+            <button type="button" data-mode="listen" title="聽朗讀，把聽到的打出來">聽寫</button>
+          </div>
+        </div>
+        <div class="prog"><div class="prog-bar"><i id="prog-fill"></i></div><span id="prog-txt"></span></div>
+
+        <article class="sheet" id="sheet">
+          <div class="info" id="info"></div>
+          <div class="zhrow" id="zhrow">
+            <p class="zh" id="zh"></p>
+            <button class="chip-btn" id="btn-speak" type="button" hidden>朗讀</button>
+          </div>
+          <div class="staff-wrap" id="staff-wrap">
+            <div class="staff" id="staff"></div>
+            <button class="veil" id="veil" type="button"><span>點一下這裡，或直接開始打字</span></button>
+            <textarea id="trap" aria-label="打字輸入區" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" rows="1"></textarea>
+          </div>
+          <p class="msg" id="msg" aria-live="polite"></p>
+          <div class="result" id="result" hidden></div>
+        </article>
+
+        <div class="under" id="under">
+          <dl class="meters">
+            <div><dt>速度</dt><dd id="m-wpm">0</dd><span>WPM</span></div>
+            <div><dt>正確率</dt><dd id="m-acc">100</dd><span>%</span></div>
+            <div><dt>時間</dt><dd id="m-time">0:00</dd><span></span></div>
+            <div><dt>打錯</dt><dd id="m-err">0</dd><span>次</span></div>
+          </dl>
+          <div class="acts">
+            <button class="btn" id="btn-prev" type="button">上一句</button>
+            <button class="btn" id="btn-redo" type="button">重來</button>
+            <button class="btn" id="btn-next" type="button">下一句</button>
+          </div>
+        </div>
+
+        <div class="kbwrap" id="kbwrap">
+          <div class="kb" id="kb" aria-hidden="true"></div>
+          <p class="finger" id="finger"></p>
+        </div>
+        <p class="keys-help"><kbd>Enter</kbd> 下一句　<kbd>Esc</kbd> 這句重來　<kbd>Tab</kbd> 朗讀　<kbd>→</kbd> 默寫時提示一個字　<kbd>PgUp</kbd> <kbd>PgDn</kbd> 換句</p>
+      </section>
+
+      <section id="view-progress" aria-label="學習紀錄" hidden>
+        <div class="pg-head">
+          <span class="eyebrow">學習紀錄</span>
+          <h1>你的練習成果</h1>
+          <p class="pg-sync" id="pg-sync"></p>
+        </div>
+        <div class="kpis" id="pg-kpis"></div>
+        <div class="pg-grid">
+          <section class="card"><h2>打字速度</h2><p class="card-sub">最近 30 次完成的課程，單位 WPM（每分鐘字數）</p><div class="chart" id="pg-speed"></div></section>
+          <section class="card"><h2>正確率</h2><p class="card-sub">最近 30 次完成的課程，單位 %</p><div class="chart" id="pg-acc"></div></section>
+          <section class="card"><h2>每日練習時間</h2><p class="card-sub">最近 14 天，單位分鐘</p><div class="chart" id="pg-days"></div></section>
+          <section class="card"><h2>各類課程完成度</h2><p class="card-sub">完成過至少一次的課數</p><div class="meterlist" id="pg-cats"></div></section>
+          <section class="card wide"><h2>容易打錯的鍵</h2><p class="card-sub">顏色越深，打錯的比例越高。至少按過 8 次的鍵才列入。</p>
+            <div class="weak"><div><div class="kb heat" id="pg-kb"></div><div class="heat-legend" id="pg-legend"></div></div><div class="weak-side"><ol class="weak-list" id="pg-weak"></ol><button class="btn primary" id="btn-weak" type="button">針對弱鍵出一份特訓</button></div></div>
+          </section>
+          <section class="card wide"><h2>最近的練習</h2><div class="tbl-wrap"><table class="tbl" id="pg-hist"></table></div></section>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<div class="tip" id="tip" role="tooltip" hidden></div>
+
+<dialog id="dlg-settings" aria-labelledby="set-h">
+  <form method="dialog" class="dlg">
+    <h2 id="set-h">設定</h2>
+    <label class="row"><input type="checkbox" id="set-kb"> <span>顯示鍵盤與指法提示</span></label>
+    <fieldset class="row"><legend>練習文字大小</legend>
+      <label><input type="radio" name="set-size" id="set-size-s" value="s"> 小</label>
+      <label><input type="radio" name="set-size" id="set-size-m" value="m"> 中</label>
+      <label><input type="radio" name="set-size" id="set-size-l" value="l"> 大</label>
+    </fieldset>
+    <label class="row"><span>中文翻譯</span>
+      <select id="set-zh"><option value="always">一直顯示</option><option value="after">打完這句才顯示</option></select></label>
+    <div id="set-tts">
+      <label class="row"><input type="checkbox" id="set-auto"> <span>每句打完後自動朗讀一次</span></label>
+      <label class="row"><input type="checkbox" id="set-slow"> <span>用較慢的速度朗讀</span></label>
+    </div>
+    <div class="row danger"><button class="btn" id="btn-reset" type="button">清除所有學習紀錄</button></div>
+    <div class="dlg-foot"><button class="btn primary" value="ok">完成</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-custom" aria-labelledby="cu-h">
+  <div class="dlg">
+    <h2 id="cu-h">新增我的內容</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-paste" aria-selected="true">貼上文字</button>
+      <button type="button" role="tab" id="tab-ai" aria-selected="false" hidden>請 Claude 出題</button>
+    </div>
+    <div id="pane-paste">
+      <label class="field"><span>標題</span><input type="text" id="cu-title" maxlength="40" placeholder="例如：公司簡報講稿"></label>
+      <label class="field"><span>英文內容（中文與特殊符號會自動略過）</span><textarea id="cu-text" rows="7" placeholder="把想練習的英文文章、單字或程式碼貼在這裡"></textarea></label>
+      <label class="row"><input type="checkbox" id="cu-code"> <span>這是程式碼（保留換行與縮排）</span></label>
+      <p class="form-msg" id="cu-msg"></p>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>取消</button><button class="btn primary" type="button" id="cu-add">加入課程</button></div>
+    </div>
+    <div id="pane-ai" hidden>
+      <label class="field"><span>想練習的主題或單字</span><input type="text" id="ai-topic" maxlength="120" placeholder="例如：機場報到、面試自我介紹、negotiate 的各種用法"></label>
+      <div class="field-row">
+        <label class="field"><span>類型</span><select id="ai-type"><option value="sent">生活句型與例句</option><option value="vocab">單字例句</option><option value="article">短文</option></select></label>
+        <label class="field"><span>程度</span><select id="ai-level"><option value="初級">初級</option><option value="中級" selected>中級</option><option value="高級">高級</option></select></label>
+      </div>
+      <p class="form-note">會用你的 Claude 用量產生一份新課程，約需十到三十秒。</p>
+      <p class="form-msg" id="ai-msg"></p>
+      <div class="dlg-foot"><button class="btn" type="button" data-close>取消</button><button class="btn primary" type="button" id="ai-go">出題</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlg-confirm" aria-labelledby="cf-h">
+  <form method="dialog" class="dlg">
+    <h2 id="cf-h"></h2>
+    <p id="cf-p"></p>
+    <div class="dlg-foot"><button class="btn" value="no">取消</button><button class="btn primary" value="yes" id="cf-yes">確定</button></div>
+  </form>
+</dialog>
+
+<script src="content-sentences-1.js"></script>
+<script src="content-sentences-2.js"></script>
+<script src="content-toeic.js"></script>
+<script src="content-toefl.js"></script>
+<script src="content-code.js"></script>
+<script src="content-articles.js"></script>
+<script src="core.js"></script>
+<script src="app-ui.js"></script>
+<script src="app-type.js"></script>
+<script src="app-progress.js"></script>
+<script src="app-cloud.js"></script>
+</body>
+</html>

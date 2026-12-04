@@ -1,0 +1,44 @@
+# 英打習字簿 Typing Copybook
+
+English typing practice for Traditional Chinese speakers: everyday sentence patterns, TOEIC/TOEFL word families, code snippets and articles.
+
+給中文使用者的英打練習。一邊練打字，一邊記句型、單字和程式語法。
+
+## 內容
+
+| 類別 | 份量 |
+|---|---|
+| 鍵位暖身 | 9 課，從基準鍵到數字與標點 |
+| 生活句型 | 10 個主題、40 個句型、160 句，每句附中文翻譯 |
+| 多益單字 | 6 個主題、48 組詞態變化（例如 schedule / scheduled / reschedule），每組附例句 |
+| 托福單字 | 6 個主題、48 組詞態變化，每組附例句 |
+| 程式語言 | 8 課、30 段：符號、Python、JavaScript、TypeScript、SQL、HTML 與 CSS、指令列與 Git、C / Java / Go |
+| 文章 | 10 篇短文，逐段附中文翻譯與重點單字 |
+
+## 功能
+
+- 三種練習方式：跟打、默寫（看中文打英文）、聽寫
+- 打錯的字要打對才會前進，不必按倒退鍵
+- 即時顯示速度（WPM）與正確率，每課結束依正確率評等
+- 螢幕鍵盤標出下一個鍵和該用的手指
+- 學習紀錄：速度與正確率走勢、每日練習時間、容易打錯的鍵，並可針對弱鍵出一份特訓
+- 可以貼上自己的文章或程式碼來練習
+
+## 使用方式
+
+不需要安裝或建置。下載這個 repo，用瀏覽器打開 `index.html` 就能開始。練習前請把輸入法切到英數模式。
+
+學習紀錄存在瀏覽器的 localStorage，換瀏覽器或清除網站資料後就不會保留。
+
+這個頁面同時發佈為 Claude artifact。在 Claude 裡開啟時，學習紀錄會跟著帳號同步，也可以請 Claude 依主題出題。單獨開啟時沒有這兩項，朗讀改用瀏覽器內建的語音。
+
+## 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `index.html`、`style.css` | 版面與樣式 |
+| `core.js` | 打字判定、計分、紀錄合併，不碰畫面 |
+| `app-ui.js`、`app-type.js`、`app-progress.js`、`app-cloud.js` | 畫面、鍵盤輸入、學習紀錄圖表、朗讀與同步 |
+| `content-*.js` | 練習內容，要增減題目改這幾個檔案 |
+
+練習文字只能用美式鍵盤打得出來的字元（ASCII）。
