@@ -125,6 +125,7 @@ A.newRun = function () { return { chars: 0, ms: 0, keys: 0, errors: 0, hints: 0,
 A.openUnit = function (id, idx, keepView, drawFrom) {
   if (!A.lib.byId[id] && /^r-/.test(String(id))) { A.openRandom(String(id).slice(2), keepView); return; }
   var u = A.lib.byId[id] || A.lib.byId.s01 || A.lib.cats[0].units[0];
+  if (!u.random) u = TC.drawUnit(u, A.seenOf);   /* 每次開課（含再練一次）重抽，先抽練得少的 */
   if (A.stopSpeak) A.stopSpeak();
   A.unit = u; A.idx = Math.min(idx || 0, u.steps.length - 1); A.run = A.newRun(); A.finished = false;
   A.drawFrom = drawFrom || null;      /* 這一課是不是隨機抽出來的（文章用） */

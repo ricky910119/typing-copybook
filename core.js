@@ -144,6 +144,28 @@ TC.draw = function (items, n, countOf, rnd) {
     .sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; })
     .slice(0, n).map(function (x) { return x[2]; });
 };
+/* 照課程練也每次從這一課的題庫抽一份：句型每個抽 4 句、單字抽 8 組、程式碼抽 4 段；其他類別整課照原樣 */
+TC.UNIT_DRAW = { sentence: 4, fam: 8, code: 4 };
+TC.drawUnit = function (u, countOf, rnd) {
+  var z = TC.UNIT_DRAW, steps = [];
+  function by(s) { return countOf(s.key); }
+  if (u.cat === "sentences") {
+    var pats = [];
+    u.steps.forEach(function (s) { (pats[s.pi] = pats[s.pi] || []).push(s); });
+    pats.forEach(function (list) {
+      TC.draw(list, z.sentence, by, rnd).forEach(function (s, i, got) { steps.push(Object.assign({}, s, { si: i, sn: got.length })); });
+    });
+  } else if (u.cat === "toeic" || u.cat === "toefl") {
+    /* 詞態變化後面一定接它的例句，兩步一起抽 */
+    TC.draw(u.steps.filter(function (s) { return s.kind === "forms"; }), z.fam, by, rnd).forEach(function (s, i, got) {
+      var ex = u.steps[u.steps.indexOf(s) + 1];
+      steps.push(Object.assign({}, s, { wi: i, wn: got.length }), Object.assign({}, ex, { wi: i, wn: got.length }));
+    });
+  } else if (u.cat === "code") {
+    steps = TC.draw(u.steps, z.code, by, rnd);
+  } else return u;
+  return Object.assign({}, u, { steps: steps, chars: steps.reduce(function (a, s) { return a + s.text.length; }, 0) });
+};
 /* 隨機產生的暖身行：常用字、帶大寫與標點的字、數字與符號，三種輪流 */
 TC.genLines = function (content, n, rnd) {
   rnd = rnd || Math.random;
