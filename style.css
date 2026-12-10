@@ -200,7 +200,8 @@ kbd { font: 12px/1 var(--f-type); border: 1px solid var(--line); border-bottom-w
 .result .meters { margin: 6px 0; }
 .missed { font-size: 14px; color: var(--ink-2); }
 .missed b { font: 600 15px var(--f-type); color: var(--red); margin-right: 10px; }
-.result .acts { grid-column: 2; flex-wrap: wrap; margin-top: 6px; }
+.result .missed, .result .acts { grid-column: 2; }
+.result .acts { flex-wrap: wrap; margin-top: 6px; }
 
 .pg-head { display: grid; gap: 2px; }
 .pg-sync { font-size: 13px; color: var(--ink-2); }
@@ -289,7 +290,7 @@ dialog::backdrop { background: rgba(10, 16, 30, .5); }
   .meters { gap: 18px; }
   .meters dd { font-size: 23px; }
   .result { grid-template-columns: minmax(0, 1fr); }
-  .result .acts { grid-column: 1; }
+  .result .missed, .result .acts { grid-column: 1; }
   .stamp { justify-self: start; grid-row: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
